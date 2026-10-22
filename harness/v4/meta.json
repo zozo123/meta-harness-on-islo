@@ -6,6 +6,5 @@
     "palindrome"
   ],
   "added_hint": "Format constraints are exact-case \u2014 produce all lowercase only when required.",
-  "target_task": "palindrome",
-  "created": "2026-05-05T07:53:11.185162+00:00"
+  "target_task": "palindrome"
 }

@@ -20,7 +20,7 @@ Three things meta-harness needs from its runtime:
 2. **Massive parallelism** — testing N candidates × K tasks adds up fast.
 3. **Persistent traces** — the proposer needs to read stdout/stderr/agent-thoughts from runs that completed an hour ago.
 
-Islo's primitives map 1:1:
+Proposed CLI mapping (not exercised by the simulation):
 
 ```
 islo snapshot save meta-base                  # prepare environment once

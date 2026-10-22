@@ -39,8 +39,8 @@
     text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
 
   /* Score timeline (sparkline-ish bars) */
-  .timeline { display: flex; gap: 6px; align-items: flex-end; height: 140px;
-    padding: 8px 0 4px; border-bottom: 1px solid var(--border); }
+  .timeline { display: flex; gap: 6px; align-items: flex-end; height: 160px;
+    padding: 28px 0 4px; margin-bottom: 26px; border-bottom: 1px solid var(--border); }
   .bar {
     flex: 1; background: var(--panel-2); border-radius: 2px 2px 0 0;
     position: relative; cursor: pointer; min-width: 24px;
@@ -163,12 +163,13 @@
 </footer>
 
 <script>
+// Served at /viz/ from the repo root, so data paths (runs/, harness/) are fetched via ../
 let state = null;
 let selected = { iter: null, task: null };
 
 async function poll() {
   try {
-    const r = await fetch('runs/state.json?_=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('../runs/state.json?_=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     const newState = await r.json();
     if (JSON.stringify(newState) !== JSON.stringify(state)) {
@@ -199,9 +200,10 @@ function renderTimeline() {
     const bar = document.createElement('div');
     bar.className = 'bar' + (pct === 0 ? ' zero' : '') + (selected.iter === it.iter ? ' selected' : '');
     bar.title = `iter ${it.iter} (${it.harness}): ${it.pass_rate}/${total}`;
+    bar.style.height = `${Math.max(pct, 2)}%`;
     bar.innerHTML = `
       <span class="score-text">${it.pass_rate}/${total}</span>
-      <div class="fill" style="height:${Math.max(pct, 2)}%"></div>
+      <div class="fill" style="height:100%"></div>
       <span class="label">${it.harness}</span>`;
     bar.onclick = () => { selected.iter = it.iter; selected.task = null; render(); };
     el.appendChild(bar);
@@ -210,7 +212,7 @@ function renderTimeline() {
   const last = state.iterations[state.iterations.length - 1];
   const conv = document.getElementById('convergence');
   if (last.pass_rate === total && total > 0) {
-    conv.innerHTML = `<span style="color:var(--pass)">✓ converged at ${last.harness}</span>`;
+    conv.innerHTML = `<span style="color:var(--pass)">✓ simulation converged at ${last.harness}</span>`;
   } else {
     conv.innerHTML = '';
   }
@@ -266,7 +268,7 @@ function renderSelected() {
     · score ${it.pass_rate}/${it.total}<br>
     <span style="color:var(--dim)">${escape(it.rationale || '')}</span>`;
   // Highlight added section in system.md
-  fetch(`harness/${it.harness}/system.md?_=` + Date.now(), { cache: 'no-store' })
+  fetch(`../harness/${it.harness}/system.md?_=` + Date.now(), { cache: 'no-store' })
     .then(r => r.text()).then(t => {
       sp.innerHTML = highlightAdded(t);
     }).catch(() => { sp.textContent = '(could not load system.md)'; });
@@ -295,8 +297,8 @@ function renderTrace() {
   if (!t) { el.innerHTML = '<div class="empty">no run for this cell</div>'; return; }
   const path = `runs/iter-${it.iter}/${t.task}`;
   Promise.all([
-    fetch(`${path}/stdout?_=` + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''),
-    fetch(`${path}/stderr?_=` + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''),
+    fetch(`../${path}/stdout?_=` + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''),
+    fetch(`../${path}/stderr?_=` + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''),
   ]).then(([stdout, stderr]) => {
     el.innerHTML = `
       <div class="trace-meta">

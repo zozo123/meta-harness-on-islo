@@ -54,9 +54,9 @@ run_task() {
       exit_code=$?
     fi
   elif [[ "$BACKEND" == "islo" ]]; then
-    # Real-islo: each task runs in its own sandbox forked from snapshot.
-    # The agent reads /workspace/harness/<v>/system.md + /workspace/tasks/<task>/prompt.md
-    # and prints the answer to stdout.
+    # Unvalidated Islo stub: intended to run each task in its own sandbox forked
+    # from the snapshot, with the agent reading /workspace/harness/<v>/system.md +
+    # /workspace/tasks/<task>/prompt.md. Output capture below is a placeholder.
     local sb="mh-${harness}-${task}"
     islo use "$sb" --snapshot "$SNAPSHOT_NAME" \
       --agent claude \
@@ -203,9 +203,7 @@ cmd_loop() {
 
 cmd_viz() {
   rebuild_state
-  # Serve from repo root so the dashboard can read runs/, harness/ via relative paths.
-  # We symlink viz/index.html to / via a redirect served by Python; simpler: just
-  # tell the user the URL.
+  # Serve from repo root so the dashboard at /viz/ can read ../runs/ and ../harness/.
   log "serving repo on http://localhost:8765 — open http://localhost:8765/viz/"
   cd "$ROOT"
   exec python3 -m http.server 8765 --bind 127.0.0.1
@@ -220,7 +218,7 @@ cmd_demo() {
     rm -rf "$d"
   done
   cmd_loop 10
-  printf '\n%sDemo complete.%s Run %smeta-harness viz%s and open http://localhost:8765\n' \
+  printf '\n%sDemo complete.%s Run %sbin/meta-harness viz%s and open http://localhost:8765/viz/\n' \
     "$c_bld" "$c_off" "$c_grn" "$c_off"
 }
 

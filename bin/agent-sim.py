@@ -4,8 +4,8 @@ Deterministic stand-in for an LLM agent. Reads the harness system prompt and
 the task prompt, then produces stdout for the task. Each task has a known
 "buggy default" output that gets corrected when the harness contains the
 relevant hint keyword. This lets the meta-harness loop run end-to-end offline
-in seconds, with the same wiring you would use against a real agent in an
-islo sandbox.
+in seconds. The BACKEND=islo path in bin/meta-harness sketches the intended,
+unvalidated wiring for a real agent in an Islo sandbox.
 
 Usage: agent-sim.py <harness_dir> <task_dir>
 """

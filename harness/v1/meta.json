@@ -10,6 +10,5 @@
     "sum-evens"
   ],
   "added_hint": "Loops are 1-indexed: count from 1 through N inclusive.",
-  "target_task": "fizzbuzz",
-  "created": "2026-05-05T07:53:09.932981+00:00"
+  "target_task": "fizzbuzz"
 }

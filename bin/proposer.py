@@ -4,18 +4,19 @@ Proposer: read the latest iteration's diagnostic runs and emit an improved
 harness. POC implementation — looks at which tasks failed, picks one whose
 fix-hint is not yet present in the system prompt, and emits harness/v{N+1}.
 
-In a real meta-harness, this is replaced by:
+A real meta-harness would replace this with an LLM proposer. The intended,
+unvalidated Islo wiring is something like:
   islo use --snapshot meta-base --agent claude --task \\
     "Examine /workspace/runs/iter-{N}, find a common failure mode, write
      a better /workspace/harness/v{N+1}/system.md"
 
-The orchestrator keeps the same wiring either way — only this file changes.
+That path is not implemented or tested here; it would also need a validated
+Islo backend and output capture in bin/meta-harness.
 
 Usage: proposer.py <repo_root> <current_harness_version>
 """
 import json
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 # Per-task fix hint. Order matters: earlier failures get fixed first
@@ -96,7 +97,6 @@ def main() -> int:
         "diagnostic_basis": sorted(fails),
         "added_hint": hint,
         "target_task": task,
-        "created": datetime.now(timezone.utc).isoformat(),
     }, indent=2) + "\n")
     print(new_version)
     return 0

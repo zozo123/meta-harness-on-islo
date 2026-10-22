@@ -24,9 +24,7 @@ docs/figures/architecture.png: docs/figures.tex
 	cd docs && mv figures/figure-2.png figures/bar-chart.png
 	cd docs && mv figures/figure-3.png figures/heatmap.png
 	cd docs && mv figures/figure-4.png figures/dashboard-sketch.png
-	cd docs && python3 -c "from PIL import Image, ImageChops; from pathlib import Path;\
-	  [_save(f) for f in sorted(Path('figures').glob('*.png'))]" 2>/dev/null || \
-	  python3 docs/_trim.py
+	cd docs && python3 _trim.py
 	cd docs && rm -f *.aux *.log *.out *.toc
 
 clean:

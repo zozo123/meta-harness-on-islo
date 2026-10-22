@@ -8,6 +8,5 @@
     "reverse"
   ],
   "added_hint": "The smallest prime is 2 \u2014 1 is not prime.",
-  "target_task": "primes",
-  "created": "2026-05-05T07:53:10.404893+00:00"
+  "target_task": "primes"
 }

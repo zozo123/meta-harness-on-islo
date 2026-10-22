@@ -1,6 +1,5 @@
 {
   "version": "v0",
   "parent": null,
-  "rationale": "Baseline harness. Minimal instructions, no task-specific guidance.",
-  "created": "2026-05-05T00:00:00Z"
+  "rationale": "Baseline harness. Minimal instructions, no task-specific guidance."
 }

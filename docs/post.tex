@@ -44,7 +44,7 @@
   pdftitle={Meta-harness on Islo: a deterministic simulation},
   pdfauthor={Yossi Eliaz (Incredibuild)},
   pdfsubject={Deterministic offline simulation; illustrative unvalidated Islo backend stub},
-  pdfkeywords={meta-harness, islo, islo.dev, harbor, agent eval, harness optimization}
+  pdfkeywords={meta-harness, islo, islo.dev, deterministic simulation, agent eval, harness optimization}
 }
 
 % --- Headings ---
@@ -96,7 +96,7 @@
 \renewcommand{\footrulewidth}{0.4pt}
 \fancyfoot[L]{\small\color{dim}meta-harness on Islo}
 \fancyfoot[C]{\small\color{dim}\thepage}
-\fancyfoot[R]{\small\color{dim}2026-05-05}
+\fancyfoot[R]{\small\color{dim}2026-05-05 $\cdot$ revised 2026-10-22}
 
 % --- Title block ---
 \title{\vspace{-2em}\textbf{Meta-harness on Islo}\\[0.3em]
@@ -104,7 +104,7 @@
 \author{\normalsize \textbf{Yossi Eliaz}\quad
   \textcolor{dim}{\small Incredibuild $\cdot$ Islo \quad
   \texttt{yossi.eliaz@incredibuild.com} $\cdot$ \texttt{yossi@islo.dev}}}
-\date{\normalsize 2026-05-05}
+\date{\normalsize 2026-05-05 $\cdot$ revised 2026-10-22}
 
 \begin{document}
 
@@ -137,8 +137,8 @@ diagnostic context the proposer receives. This prototype explores the
 \emph{eval--inspect--revise} control flow with a simulator and a predefined
 hint table.
 
-That claim is only useful if the runtime can produce, store, and serve those
-traces cheaply. This prototype explores the contracts a sandbox-backed
+A real implementation needs a runtime that can produce, store, and serve
+those traces. This prototype explores the artifact contracts a sandbox-backed
 implementation would need; it does not validate Islo behavior.
 
 % =================================================================
@@ -188,7 +188,7 @@ implementation would need; it does not validate Islo behavior.
 \begin{enumerate}[leftmargin=1.2em,itemsep=0.1em]
   \item \textbf{Reproducible eval environments} --- every candidate harness
         runs against the \emph{same} setup, otherwise the score is noise.
-  \item \textbf{Massive parallelism} --- testing $N$ candidates $\times K$
+  \item \textbf{Massive parallelism} --- testing N candidates $\times$ K
         tasks adds up fast.
   \item \textbf{Persistent traces} --- the proposer needs to read
         stdout/stderr/agent-thoughts from runs that completed an hour ago.
@@ -279,7 +279,7 @@ accuracy or generalization.
     \node[anchor=east, font=\scriptsize\color{dim}] at (-0.08,\yy) {\y};
   }
   % Y-axis title
-  \node[font=\scriptsize\color{dim}, rotate=90, anchor=south] at (-0.7, \maxH/2) {tasks passing};
+  \node[font=\scriptsize\color{dim}, rotate=90, anchor=south] at (-0.7, \maxH/2) {simulation tasks passing};
   % Bars: (iter, harness, score, x-position-of-bar-left-edge)
   \foreach \i/\h/\s [count=\xi from 0] in {0/v0/0, 1/v1/2, 2/v2/3, 3/v3/4, 4/v4/5} {
     \pgfmathsetmacro{\xpos}{0.5+\xi*(\barW+\barGap)}
@@ -304,7 +304,7 @@ accuracy or generalization.
   \pgfmathsetmacro{\convX}{0.5+4*(\barW+\barGap)+\barW/2}
   \node[font=\scriptsize\color{pass}, anchor=south, fill=pass!10,
         rounded corners=2pt, inner sep=3pt, draw=pass!50, line width=0.3pt]
-        (cv) at (\convX, \maxH+0.85) {$\checkmark$ converged at v4};
+        (cv) at (\convX, \maxH+0.85) {$\checkmark$ simulation converged};
   \draw[draw=pass!50, line width=0.3pt, dashed]
         (\convX, \maxH+0.85) -- (\convX, \maxH+0.55);
 \end{tikzpicture}
@@ -313,6 +313,7 @@ accuracy or generalization.
 \subsection*{Task $\times$ iteration heatmap}
 
 \begin{center}
+\textbf{Deterministic simulation}\\[4mm]
 \begin{tikzpicture}[font=\small]
   \def\cell{0.85}
   \def\gap{0.06}
@@ -350,19 +351,19 @@ accuracy or generalization.
 \end{tikzpicture}
 \end{center}
 
-\subsection*{What changed at each step}
+\subsection*{What changed at each simulation step}
 
 \begin{center}
 \renewcommand{\arraystretch}{1.25}
-\begin{tabular}{@{}rlcl@{}}
+\begin{tabular}{@{}rlc>{\raggedright\arraybackslash}p{11.2cm}@{}}
 \toprule
 \textbf{iter} & \textbf{harness} & \textbf{score} & \textbf{what changed} \\
 \midrule
 0 & v0 & \textbf{0 / 5} & baseline --- minimal ``produce only the answer'' prompt \\
 1 & v1 & \textbf{2 / 5} & + ``Loops are 1-indexed: count from 1 through N inclusive.'' \\
 2 & v2 & \textbf{3 / 5} & + ``The smallest prime is 2 --- 1 is not prime.'' \\
-3 & v3 & \textbf{4 / 5} & + ``Use space-separated output for separated values.'' \\
-4 & v4 & \textbf{5 / 5} & + ``Format constraints are exact-case --- lowercase only.'' \\
+3 & v3 & \textbf{4 / 5} & + ``When asked for separated values, use space-separated output.'' \\
+4 & v4 & \textbf{5 / 5} & + ``Format constraints are exact-case --- produce all lowercase only when required.'' \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -371,10 +372,7 @@ Five simulation iterations. Four proposer steps. Hard cap was 10. The
 proposer reads pass/fail status and selects from a hardcoded task-specific
 hint table. The intended fixes are encoded; they are not inferred from traces.
 
-
-
 % =================================================================
-\newpage
 \section*{The visualization}
 
 A single static HTML page (\texttt{viz/index.html}) polls
