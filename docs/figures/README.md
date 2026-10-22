@@ -4,8 +4,8 @@ PNGs of each TikZ figure used in the writeup. Drop them straight into Substack o
 
 | File | Used in | What it shows |
 |---|---|---|
-| `architecture.png` | post.pdf p.1 | The optimization loop: harness → snapshot → eval → runs → proposer → harness. Maps each step to an `islo` primitive. |
-| `bar-chart.png` | post.pdf p.2 | Pass rate per iteration. Goes 0/5 → 2/5 → 3/5 → 4/5 → 5/5 in 4 proposer steps; "✓ converged at v4" annotation points at the final bar. |
+| `architecture.png` | post.pdf p.1 | Proposed Islo architecture (not executed by the simulation): harness → snapshot → eval → runs → future LLM proposer. |
+| `bar-chart.png` | post.pdf p.3 | Deterministic simulation pass rate per iteration. Goes 0/5 → 2/5 → 3/5 → 4/5 → 5/5 in 4 proposer steps; "✓ simulation converged" annotation points at the final bar. |
 | `heatmap.png` | post.pdf p.3 | Task × iteration grid showing which task was fixed at which step. The shape of the green wave shows progression and any regressions. |
 | `dashboard-sketch.png` | post.pdf p.4 | Layout sketch of the live HTML dashboard at `viz/index.html`. Three panels: pass-rate timeline, task×iter heatmap, trace inspector. |
 

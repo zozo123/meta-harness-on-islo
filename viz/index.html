@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Meta-Harness · Islo POC</title>
+<title>Meta-Harness · Deterministic Simulation</title>
 <style>
   :root {
     --bg: #0e1116;
@@ -119,13 +119,14 @@
 </head>
 <body>
 <header>
-  <h1>Meta-Harness <span class="accent">·</span> Islo POC</h1>
+  <h1>Meta-Harness <span class="accent">·</span> Simulation</h1>
   <span class="meta" id="status">loading…</span>
 </header>
 
 <main>
+  <p style="grid-column:1 / -1;color:var(--dim)"><strong>Default demo: deterministic simulation.</strong> A Python agent stand-in and a predefined task-hint proposer produce these scores. The Islo backend is an unvalidated stub; these are not LLM benchmark results.</p>
   <section class="card" style="grid-column: 1 / -1;">
-    <h2>Pass rate per iteration</h2>
+    <h2>Simulation: passing tasks per iteration</h2>
     <div class="timeline" id="timeline"></div>
     <div class="legend">
       <span><span class="swatch" style="background:linear-gradient(180deg,var(--accent),var(--pass))"></span>passing tasks</span>

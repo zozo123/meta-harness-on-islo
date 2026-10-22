@@ -41,9 +41,9 @@
   linkcolor=accent,
   urlcolor=accent,
   citecolor=accent,
-  pdftitle={Meta-harness on Islo: a 200-line POC},
+  pdftitle={Meta-harness on Islo: a deterministic simulation},
   pdfauthor={Yossi Eliaz (Incredibuild)},
-  pdfsubject={Meta-harness optimization loop wired onto Islo sandboxes (islo.dev)},
+  pdfsubject={Deterministic offline simulation; illustrative unvalidated Islo backend stub},
   pdfkeywords={meta-harness, islo, islo.dev, harbor, agent eval, harness optimization}
 }
 
@@ -100,7 +100,7 @@
 
 % --- Title block ---
 \title{\vspace{-2em}\textbf{Meta-harness on Islo}\\[0.3em]
-\large\normalfont A 200-line POC that goes from 0/5 to 5/5 in four proposer steps}
+\large\normalfont Deterministic simulation: 0/5 to 5/5 in four proposer steps}
 \author{\normalsize \textbf{Yossi Eliaz}\quad
   \textcolor{dim}{\small Incredibuild $\cdot$ Islo \quad
   \texttt{yossi.eliaz@incredibuild.com} $\cdot$ \texttt{yossi@islo.dev}}}
@@ -112,10 +112,15 @@
 \thispagestyle{fancy}
 
 \begin{center}
-\textit{\color{dim}\small A small experiment in using Islo snapshots as the runtime for
-\href{https://yoonholee.com/meta-harness/}{yoonholee's meta-harness} idea ---
-and what the loop actually looks like when you wire it up end-to-end.}
+\textit{\color{dim}\small An offline orchestration prototype inspired by
+\href{https://yoonholee.com/meta-harness/}{Yoonho Lee's meta-harness},
+with an illustrative Islo integration stub.}
 \end{center}
+
+\noindent\textbf{Scope:} All reported scores come from a deterministic Python agent
+simulator and a hardcoded task-hint proposer. No LLM or Islo sandbox was
+used for these results. The five tasks are designed fixtures, not a held-out
+benchmark.
 
 \vspace{0.5em}
 {\color{border}\hrule}
@@ -127,17 +132,17 @@ and what the loop actually looks like when you wire it up end-to-end.}
 A \emph{harness} is the prompt + tools + scaffolding around an LLM agent. A
 \emph{meta-harness} is the loop that improves the harness automatically: a
 proposer agent reads the diagnostic logs of prior candidates, spots a failure
-mode, and writes a better harness. Yoonho Lee's framing of the idea makes one
-sharp claim: the bottleneck is \textbf{diagnostic context}. Most optimizers
-compress prior runs into summary statistics; meta-harness gives the proposer
-up to 10M tokens of raw execution traces to \texttt{grep} through.
+mode, and writes a better harness. The useful design question is what
+diagnostic context the proposer receives. This prototype explores the
+\emph{eval--inspect--revise} control flow with a simulator and a predefined
+hint table.
 
 That claim is only useful if the runtime can produce, store, and serve those
-traces cheaply. Which is exactly what \href{https://islo.dev/}{Islo} sandboxes
-already do.
+traces cheaply. This prototype explores the contracts a sandbox-backed
+implementation would need; it does not validate Islo behavior.
 
 % =================================================================
-\section*{The optimization loop, on Islo primitives}
+\section*{Proposed Islo architecture}
 
 \begin{center}
 \begin{tikzpicture}[
@@ -157,15 +162,15 @@ already do.
 % Top row: harness ──► snapshot ──► eval
 \node[store] (harness) at (0,0)    {\textbf{harness/v\textit{N}}\\[-1pt]\footnotesize system.md};
 \node[proc]  (snap)    at (5.4,0)  {\textbf{Snapshot}\\[-1pt]\footnotesize\texttt{islo snapshot save}};
-\node[proc]  (eval)    at (11.0,0) {\textbf{Eval (parallel)}\\[-1pt]\footnotesize\texttt{islo use -{}-snapshot}};
+\node[proc]  (eval)    at (11.0,0) {\textbf{Eval (future)}\\[-1pt]\footnotesize\texttt{islo use -{}-snapshot}};
 
 % Bottom row: proposer ◄── runs
-\node[proc]  (prop)    at (0,-2.8)    {\textbf{Proposer}\\[-1pt]\footnotesize Claude reads \texttt{runs/}};
+\node[proc]  (prop)    at (0,-2.8)    {\textbf{Proposer}\\[-1pt]\footnotesize LLM proposer (future)};
 \node[store] (runs)    at (11.0,-2.8) {\textbf{runs/}\\[-1pt]\footnotesize stdout, stderr, traces};
 
 % Top arrows
 \draw[flow] (harness.east) -- node[lbl,above]{fork from base}             (snap.west);
-\draw[flow] (snap.east)    -- node[lbl,above]{$K$ parallel sandboxes}     (eval.west);
+\draw[flow] (snap.east)    -- node[lbl,above]{task forks}     (eval.west);
 
 % Right column: eval ──► runs (down)
 \draw[flow] (eval.south)   -- node[lbl,right]{stdout, stderr}             (runs.north);
@@ -189,7 +194,8 @@ already do.
         stdout/stderr/agent-thoughts from runs that completed an hour ago.
 \end{enumerate}
 
-\noindent Islo's primitives map 1:1:
+\newpage
+\noindent Proposed CLI mapping (not exercised by the simulation):
 
 \begin{lstlisting}[language=shell]
 islo snapshot save meta-base                  # prepare environment once
@@ -197,17 +203,16 @@ islo use mh-cand-7 --snapshot meta-base ...   # fork per candidate, in parallel
 islo logs mh-cand-7 --type agent              # diagnostic traces, durable
 \end{lstlisting}
 
-Add \texttt{islo gateway} (deny-by-default egress, prevents reward-hacking)
-and \texttt{-{}-source} \texttt{github://\allowbreak{}owner/\allowbreak{}repo}
-(clones the workload at boot), and the wiring is basically free. Harbor ---
-Islo Labs' \href{https://github.com/islo-labs/harbor}{framework for agent
-evals and RL environments} --- slots in as the workload spec.
+These commands illustrate a proposed integration; the simulation does not
+exercise them. Source hydration, output capture, gateway policy, and CLI
+compatibility need validation. A \href{https://github.com/harbor-framework/harbor}{Harbor}
+workload adapter is not included.
 
 % =================================================================
 \section*{The POC}
 
 \begin{lstlisting}[language=shell]
-tasks/        # 5 toy "SWE-style" tasks, each prompt.md + grade.sh
+tasks/        # 5 exact-match toy tasks, each prompt.md + grade.sh
 harness/v0/   # baseline system prompt, deliberately mediocre
 bin/
   meta-harness    # bash orchestrator (eval | propose | loop | viz)
@@ -225,11 +230,11 @@ wrong case).
 
 The agent is a Python simulator that's intentionally buggy --- until the
 system prompt contains the right hint keyword. So the loop is
-\emph{deterministic and offline}, runs in seconds, but the wiring is
-identical to what you'd ship against real Claude on Islo.
+\emph{deterministic and offline}. A real Claude/Islo backend still needs
+implementation and validation.
 
-The proposer is 80 lines: read \texttt{runs/iter-N/}, find which tasks
-failed, look up the missing hint for that task, append it to a new
+The proposer reads \texttt{runs/iter-N/}, finds which tasks
+failed, looks up the missing hint for that task, and appends it to a new
 \texttt{harness/v\{N+1\}/system.md}. A real proposer would be:
 
 \begin{lstlisting}[language=shell]
@@ -239,12 +244,24 @@ islo use --snapshot meta-base --agent claude --task "
   edit on top of v${N}/system.md to fix it."
 \end{lstlisting}
 
-Same input, same output contract. The orchestrator already has the stub.
+This is a proposed input/output contract. The Islo path is an unvalidated
+stub with a placeholder repository and output capture; the current evaluator
+runs tasks sequentially.
+
+\subsection*{Designed keyword overlap}
+
+In simulation iteration 1, fizzbuzz's \emph{inclusive} hint also triggers
+sum-evens, moving the score from 0/5 to 2/5. This designed keyword overlap
+does not demonstrate LLM transfer learning.
 
 % =================================================================
-\section*{Results}
+\newpage
+\section*{Deterministic simulation results}
 
-\subsection*{Pass-rate per iteration}
+These scores describe predefined keyword-triggered behavior, not real-agent
+accuracy or generalization.
+
+\subsection*{Simulation: passing tasks per iteration}
 
 \begin{center}
 \begin{tikzpicture}[font=\small]
@@ -350,22 +367,14 @@ Same input, same output contract. The orchestrator already has the stub.
 \end{tabular}
 \end{center}
 
-Five iterations. Four proposer steps. Hard cap was 10. Convergence was
-diagnostic-driven: the proposer never saw the answer key, only
-\texttt{grade.sh}'s exit code and one-line diff.
+Five simulation iterations. Four proposer steps. Hard cap was 10. The
+proposer reads pass/fail status and selects from a hardcoded task-specific
+hint table. The intended fixes are encoded; they are not inferred from traces.
 
-\subsection*{The interesting result: a free transfer-fix}
 
-We added the hint targeting \textbf{fizzbuzz}, score went from 0/5 $\to$
-2/5. The bonus point came from \texttt{sum-evens}: that task needed the
-word \emph{``inclusive,''} and the fizzbuzz hint contained it (``count from
-1 through N inclusive''). A free transfer-fix between two tasks with
-overlapping vocabulary. A real proposer would either get more such accidents
-(good) or learn to write more general hints on purpose (also good). This is
-the kind of cross-trace insight you only see if the proposer can look at
-\emph{all} the diagnostics, not summary stats.
 
 % =================================================================
+\newpage
 \section*{The visualization}
 
 A single static HTML page (\texttt{viz/index.html}) polls
@@ -378,15 +387,13 @@ A single static HTML page (\texttt{viz/index.html}) polls
         fixed in which order, and whether any later iteration regressed an
         earlier pass.
   \item \textbf{Trace inspector} --- click any cell, see that run's stdout and
-        the \texttt{grade.sh} stderr. This is the part that matters: it's the
-        diagnostic surface the proposer is reading, made navigable for the
-        human running the loop.
+        the \texttt{grade.sh} stderr. The current proposer uses pass/fail
+        flags; the viewer exposes richer diagnostics for inspection.
 \end{enumerate}
 
 You can also click a timeline bar to see the system prompt at that iteration,
-with the newly-added section highlighted. Watching the prompt grow one rule
-at a time is, weirdly, the most legible part of the whole thing --- it's the
-harness \emph{learning to read its own task statements}.
+with the newly-added section highlighted. This shows the exact predefined
+rule added at each step.
 
 \subsection*{Dashboard layout (sketch)}
 
@@ -402,12 +409,12 @@ harness \emph{learning to read its own task statements}.
 
   % header bar
   \draw[hdr] (0.30,8.45) rectangle (13.70,8.95);
-  \node[anchor=west, font=\small\bfseries] at (0.50,8.70) {Meta-Harness $\cdot$ Islo POC};
+  \node[anchor=west, font=\small\bfseries] at (0.50,8.70) {Meta-Harness $\cdot$ Simulation};
   \node[anchor=east, color=dim] at (13.50,8.70) {5 iterations $\cdot$ 5 tasks $\cdot$ live};
 
   % ── Timeline panel ─────────────────────────────────────────────
   \draw[panel] (0.30,5.10) rectangle (13.70,8.20);
-  \node[sectlbl] at (0.55,7.95) {PASS RATE PER ITERATION};
+  \node[sectlbl] at (0.55,7.95) {SIMULATION: PASSING TASKS};
   \foreach \i/\score in {0/0, 1/2, 2/3, 3/4, 4/5} {
     \pgfmathsetmacro{\xL}{1.40+\i*2.35}
     \pgfmathsetmacro{\xC}{\xL+0.75}
@@ -484,30 +491,27 @@ harness \emph{learning to read its own task statements}.
 \end{center}
 
 % =================================================================
+\newpage
 \section*{What this points at}
 
 This POC is intentionally tiny so the loop is observable in one screen.
 Three obvious next steps:
 
 \begin{itemize}[leftmargin=1.2em,itemsep=0.2em]
-  \item \textbf{Real backend.} Swap \texttt{BACKEND=sim} for
-        \texttt{BACKEND=islo}. Each candidate $\times$ task becomes one
-        \texttt{islo use -{}-snapshot meta-base} call. With Islo's
-        parallelism that's $\sim$5--10s per task, end-to-end iteration in
-        under a minute.
-  \item \textbf{Real workload.} Replace the toy tasks with
-        \href{https://github.com/islo-labs/harbor}{Harbor} or
-        \href{https://github.com/islo-labs/long-horizon}{long-horizon} tasks.
-        The orchestrator doesn't care --- it only needs \texttt{prompt.md} +
-        \texttt{grade.sh} shape.
-  \item \textbf{Real proposer.} Replace \texttt{proposer.py}'s pattern-match
-        with Claude reading the full \texttt{runs/} tree from inside a
-        sandbox. This is where the 10M-token diagnostic context actually
-        pays off --- and where you'd start seeing proposed \emph{tools}, not
-        just prompt edits.
+  \item \textbf{Real backend.} Complete and validate the
+        \texttt{BACKEND=islo} stub: source hydration, task/harness
+        synchronization, output capture, and the CLI contract. Parallel
+        task execution is not implemented. No real-backend latency is
+        measured here.
+  \item \textbf{Real workload.} Add and validate a
+        \href{https://github.com/harbor-framework/harbor}{Harbor} adapter
+        for the \texttt{prompt.md} + \texttt{grade.sh} task shape.
+  \item \textbf{Real proposer.} Replace the predefined hint table with
+        an LLM that reads \texttt{runs/}. Evaluate on tasks whose fixes
+        are not encoded in the proposer before claiming generalization.
 \end{itemize}
 
-\textbf{Three swaps. Same orchestrator. Same dashboard. The wiring is the thing.}
+\textbf{The working artifact is the local simulation and dashboard. Real-agent results require a separate evaluation.}
 
 \vspace{0.5em}
 {\color{border}\hrule}
@@ -516,10 +520,10 @@ Three obvious next steps:
 \begin{center}
 \small\color{dim}
 Code: \texttt{bin/meta-harness demo} to run it; \texttt{bin/meta-harness viz} to watch it.\\
-$\sim$600 lines including the dashboard, deliberately scrappy.\\[0.6em]
+\vspace{0.4em}
 \href{https://zozo123.github.io/meta-harness-on-islo-page/}{\texttt{zozo123.github.io/meta-harness-on-islo-page}} $\cdot$
 \href{https://github.com/zozo123/meta-harness-on-islo}{\texttt{github.com/zozo123/meta-harness-on-islo}}\\[0.3em]
-Built on \href{https://islo.dev/}{\texttt{islo.dev}}\\[0.3em]
+Proposed runtime: \href{https://islo.dev/}{\texttt{islo.dev}}\\[0.3em]
 Yossi Eliaz $\cdot$ Incredibuild $\cdot$ Islo\\[0.1em]
 \texttt{yossi.eliaz@incredibuild.com} $\cdot$ \texttt{yossi@islo.dev}
 \end{center}

@@ -1,123 +1,76 @@
-# meta-harness-on-islo
+# Meta-harness on Islo
 
-A ~200-line POC that wires the [meta-harness](https://yoonholee.com/meta-harness/) optimization loop onto [Islo](https://islo.dev/) sandboxes. Goes from **0/5 to 5/5 in four proposer steps**, end-to-end, in about two seconds.
+A runnable, **deterministic simulation** of a harness optimization loop, with an illustrative [Islo](https://islo.dev/) backend stub. A simulated agent and a rule-based proposer take five toy tasks from **0/5 to 5/5 in four proposer steps**. This demonstrates orchestration and trace inspection; it does not measure improvement in a real LLM.
 
-> **Project page (with figures + PDF):** https://zozo123.github.io/meta-harness-on-islo-page/
->
-> **Writeup:** [`docs/POST.md`](./docs/POST.md) (Markdown) or [`docs/post.pdf`](./docs/post.pdf) (typeset, with diagrams and charts).
->
-> **Built on:** [islo.dev](https://islo.dev/) — agent-sandbox infrastructure with snapshots, gateway egress controls, and native [Harbor](https://github.com/islo-labs/harbor) integration.
+- [Project page](https://zozo123.github.io/meta-harness-on-islo-page/)
+- [Writeup](docs/POST.md) · [PDF](docs/post.pdf)
+- Inspired by [Yoonho Lee's meta-harness](https://yoonholee.com/meta-harness/)
 
-![architecture](docs/figures/architecture.png)
+## Run the simulation
 
----
-
-## Quick start (offline, deterministic)
+Requires Bash and Python 3.10+. No model API, account, or sandbox service is needed.
 
 ```bash
-bin/meta-harness demo            # run the optimization loop, ~2 seconds
-bin/meta-harness viz             # serve the live dashboard
+bin/meta-harness demo            # resets generated runs and harness versions
+bin/meta-harness viz             # serve the dashboard
 # open http://localhost:8765/viz/
 ```
 
-You should see the loop progress **0/5 → 2/5 → 3/5 → 4/5 → 5/5** in 4 proposer steps and converge.
+The deterministic simulation progresses **0/5 → 2/5 → 3/5 → 4/5 → 5/5**. The agent changes its output when it finds predefined keywords in the system prompt. The proposer selects from a hardcoded table of task-specific hints using pass/fail results. These are designed behaviors, not learned fixes or a held-out benchmark.
 
-![results](docs/figures/bar-chart.png)
-![heatmap](docs/figures/heatmap.png)
+![Deterministic simulation: passing tasks by iteration](docs/figures/bar-chart.png)
+
+## What exists
+
+| Component | Status |
+|---|---|
+| Local eval → propose → repeat loop | Runnable deterministic simulation |
+| Five exact-match toy tasks | FizzBuzz, primes, reverse, sum-evens, palindrome |
+| Dashboard | Timeline, heatmap, prompt and stdout/stderr inspection |
+| Islo backend | Illustrative, unvalidated stub with placeholder source and output handling |
+| LLM proposer and Harbor adapter | Proposed extensions; not implemented |
+
+The simulation tests the control flow and artifact contracts. It provides no evidence about real-agent accuracy, generalization, sandbox isolation, parallel speedup, or real-backend latency.
 
 ## Layout
 
-```
-islo.yaml             base sandbox config
-tasks/<name>/         prompt.md + grade.sh per task (5 tasks)
-harness/v<N>/         system.md + meta.json per harness version (v0 = baseline)
+```text
+tasks/<name>/         prompt.md + grade.sh per task
+harness/v<N>/         system.md + meta.json per harness version
 bin/meta-harness      orchestrator (eval | propose | loop | viz | demo)
 bin/agent-sim.py      deterministic offline agent stand-in
-bin/proposer.py       reads runs/, emits next harness version
-viz/index.html        single-file dashboard (timeline + heatmap + trace inspector)
-runs/                 populated by the loop; runs/state.json drives the dashboard
-docs/post.tex         LaTeX source for the writeup
-docs/post.pdf         compiled writeup with diagrams
-docs/POST.md          Markdown writeup (paste into Substack)
-docs/figures.tex      LaTeX source for individual figures
-docs/figures/*.png    PNG exports for blog embedding
-Makefile              `make demo`, `make viz`, `make pdf`, `make figures`
+bin/proposer.py       hardcoded task-hint proposer
+viz/index.html        single-file dashboard
+runs/                 generated traces; state.json drives the dashboard
+islo.yaml             proposed base sandbox configuration
+docs/                 writeup, LaTeX sources, figures
 ```
 
-## Subcommands
+## Commands
 
-| | |
+| Command | Purpose |
 |---|---|
-| `bin/meta-harness eval <h>` | run all tasks against harness `<h>`, write `runs/<h>/...` |
-| `bin/meta-harness propose` | inspect latest iter, emit `harness/v{N+1}` |
-| `bin/meta-harness loop [N]` | eval + propose up to N times (cap 10) |
-| `bin/meta-harness demo` | clear state and run a fresh loop |
-| `bin/meta-harness viz` | serve the dashboard |
-| `bin/meta-harness eval-islo <h>` | real backend stub: spawn `islo use --snapshot ...` per task |
-| `bin/meta-harness snapshot-base` | prepare and snapshot the base sandbox |
+| `bin/meta-harness eval <h>` | Evaluate all tasks against harness `<h>` |
+| `bin/meta-harness propose` | Read the latest results and emit the next harness |
+| `bin/meta-harness loop [N]` | Evaluate and propose, capped at 10 iterations |
+| `bin/meta-harness demo` | Clear generated state and run a fresh simulation |
+| `bin/meta-harness viz` | Serve the dashboard on port 8765 |
+| `bin/meta-harness eval-islo <h>` | Invoke the unvalidated backend stub |
+| `bin/meta-harness snapshot-base` | Invoke the illustrative snapshot setup |
 
-## Wiring it to a real Islo backend
+## Extending it
 
-The orchestrator selects backend via `$BACKEND` (default `sim`). For real runs:
+Before using `BACKEND=islo`, replace the placeholder source in `git_repo_or_local`, validate the CLI contract, implement reliable agent-output capture, and verify task and harness synchronization. The current evaluator iterates over tasks sequentially; parallel sandbox execution is a design target.
 
-```bash
-# 1. prep the base sandbox once + snapshot it
-bin/meta-harness snapshot-base
+To add an LLM proposer, replace `bin/proposer.py` while retaining its output contract: a new `harness/v{N+1}/system.md` and metadata. To evaluate [Harbor](https://github.com/harbor-framework/harbor) workloads, implement an adapter to the `prompt.md` + `grade.sh` task shape. Neither extension is demonstrated by the published simulation results.
 
-# 2. run with islo backend
-BACKEND=islo bin/meta-harness loop 10
-```
-
-Per-task command issued in `islo` mode (see `bin/meta-harness:run_task`):
-
-```
-islo use mh-<harness>-<task> --snapshot meta-harness-base \
-  --agent claude \
-  --task "Read /workspace/harness/<harness>/system.md as your system prompt,
-          then read /workspace/tasks/<task>/prompt.md and output ONLY the
-          answer to stdout."
-```
-
-Tasks run in parallel sandboxes from the same snapshot — that's the value prop.
-
-## Replacing the proposer with a real agent
-
-`bin/proposer.py` is a pattern-matcher (POC). Drop-in replacement:
+## Writeup and figures
 
 ```bash
-islo use mh-proposer --snapshot meta-harness-base \
-  --agent claude \
-  --task "Examine /workspace/runs/iter-N/. Find a common failure pattern in
-          grade.sh stderr files. Write /workspace/harness/v{N+1}/system.md
-          as a minimal edit on top of v{N}/system.md to address that pattern."
+make pdf       # requires a local LaTeX toolchain
+make figures   # also requires Poppler
 ```
 
-Output contract is the same: a new `harness/v{N+1}/system.md` directory.
+MIT — see [LICENSE](LICENSE).
 
-## Connecting to Harbor / long-horizon tasks
-
-The `tasks/<name>/` shape is `prompt.md` + `grade.sh`. To run [Harbor](https://github.com/islo-labs/harbor) tasks, write a small adapter that materializes each Harbor task into that shape inside the snapshot. The orchestrator and dashboard need no changes.
-
-## Building the writeup and figures
-
-```bash
-make pdf       # docs/post.pdf
-make figures   # docs/figures/*.png
-```
-
-Both targets live in the [`Makefile`](./Makefile).
-
-## Notes
-
-- 10-iter cap is hard-coded (`ITER_CAP=10` in `bin/meta-harness`).
-- The dashboard polls `runs/state.json` every 2s; safe to leave open while looping.
-- Wipe `runs/` and `harness/v[1-9]*` to reset.
-
-## License
-
-MIT — see [`LICENSE`](./LICENSE).
-
----
-
-**Yossi Eliaz** · Incredibuild · Islo
-`yossi.eliaz@incredibuild.com` · `yossi@islo.dev`
+Yossi Eliaz · [GitHub](https://github.com/zozo123)

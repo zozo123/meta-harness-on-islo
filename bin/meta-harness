@@ -7,12 +7,12 @@
 #   loop [N]                 eval + propose up to N iterations (default 5, hard cap 10)
 #   viz                      Serve viz/ on http://localhost:8765
 #   demo                     Run loop with a fresh runs/ dir, then print viz hint
-#   snapshot-base            Real-islo wiring: prepare a base sandbox + snapshot it
-#   eval-islo <harness>      Real-islo wiring: run tasks in parallel sandboxes from snapshot
+#   snapshot-base            Unvalidated Islo stub: prepare a base sandbox + snapshot it
+#   eval-islo <harness>      Unvalidated Islo stub: invoke tasks from a snapshot
 #   help
 #
 # Backend: BACKEND env var = sim (default) | islo. sim is offline, deterministic, fast.
-# islo backend assumes 'islo' in PATH and an active session.
+# islo is an illustrative, unvalidated stub with placeholder source/output handling.
 
 set -euo pipefail
 
@@ -102,7 +102,7 @@ cmd_eval() {
   log "eval harness=$harness backend=$BACKEND"
   local pass=0 fail=0
   for t in $(list_tasks); do
-    if run_task "$harness" "$t"; then ((pass++)); else ((fail++)); fi
+    if run_task "$harness" "$t"; then ((++pass)); else ((++fail)); fi
   done
   printf '%s[eval]%s %s: %d/%d passed\n' "$c_bld" "$c_off" "$harness" "$pass" "$((pass+fail))" >&2
   rebuild_state

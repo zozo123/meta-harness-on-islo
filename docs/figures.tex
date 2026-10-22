@@ -53,13 +53,14 @@
   flow/.style={-{Latex[length=2.4mm]}, line width=0.6pt, draw=text!75},
   lbl/.style={font=\scriptsize\itshape, color=dim, fill=white, inner sep=2pt},
 ]
+\node[font=\small\bfseries] at (5.5,1.3) {Proposed Islo architecture (not executed by the simulation)};
 \node[store] (harness) at (0,0)    {\textbf{harness/v\textit{N}}\\[-1pt]\footnotesize system.md};
 \node[proc]  (snap)    at (5.4,0)  {\textbf{Snapshot}\\[-1pt]\footnotesize\texttt{islo snapshot save}};
-\node[proc]  (eval)    at (11.0,0) {\textbf{Eval (parallel)}\\[-1pt]\footnotesize\texttt{islo use -{}-snapshot}};
-\node[proc]  (prop)    at (0,-2.8)   {\textbf{Proposer}\\[-1pt]\footnotesize Claude reads \texttt{runs/}};
+\node[proc]  (eval)    at (11.0,0) {\textbf{Eval (future)}\\[-1pt]\footnotesize\texttt{islo use -{}-snapshot}};
+\node[proc]  (prop)    at (0,-2.8)   {\textbf{Proposer}\\[-1pt]\footnotesize LLM proposer (future)};
 \node[store] (runs)    at (11.0,-2.8){\textbf{runs/}\\[-1pt]\footnotesize stdout, stderr, traces};
 \draw[flow] (harness.east) -- node[lbl,above]{fork from base}             (snap.west);
-\draw[flow] (snap.east)    -- node[lbl,above]{$K$ parallel sandboxes}     (eval.west);
+\draw[flow] (snap.east)    -- node[lbl,above]{task forks}     (eval.west);
 \draw[flow] (eval.south)   -- node[lbl,right]{stdout, stderr}             (runs.north);
 \draw[flow] (runs.west)    -- node[lbl,above]{full diagnostic context}    (prop.east);
 \draw[flow] (prop.north)   -- node[lbl,left]{emit v\textit{N+1}}          (harness.south);
@@ -82,7 +83,7 @@
       (0,\yy) -- (\chartW+0.6,\yy);
     \node[anchor=east, font=\scriptsize\color{dim}] at (-0.08,\yy) {\y};
   }
-  \node[font=\scriptsize\color{dim}, rotate=90, anchor=south] at (-0.7, \maxH/2) {tasks passing};
+  \node[font=\scriptsize\color{dim}, rotate=90, anchor=south] at (-0.7, \maxH/2) {simulation tasks passing};
   \foreach \i/\h/\s [count=\xi from 0] in {0/v0/0, 1/v1/2, 2/v2/3, 3/v3/4, 4/v4/5} {
     \pgfmathsetmacro{\xpos}{0.5+\xi*(\barW+\barGap)}
     \pgfmathsetmacro{\xc}{\xpos+\barW/2}
@@ -101,7 +102,7 @@
   \pgfmathsetmacro{\convX}{0.5+4*(\barW+\barGap)+\barW/2}
   \node[font=\scriptsize\color{pass}, anchor=south, fill=pass!10,
         rounded corners=2pt, inner sep=3pt, draw=pass!50, line width=0.3pt]
-        (cv) at (\convX, \maxH+0.85) {$\checkmark$ converged at v4};
+        (cv) at (\convX, \maxH+0.85) {$\checkmark$ simulation converged};
   \draw[draw=pass!50, line width=0.3pt, dashed]
         (\convX, \maxH+0.85) -- (\convX, \maxH+0.55);
 \end{tikzpicture}
@@ -110,6 +111,7 @@
 
 % ================== Figure 3: Heatmap ======================================
 \begin{center}
+\textbf{Deterministic simulation}\\[4mm]
 \begin{tikzpicture}[font=\small]
   \def\cell{0.85}
   \def\gap{0.06}
@@ -155,10 +157,10 @@
 ]
   \draw[panel, fill=panel!4] (0,0) rectangle (14,9);
   \draw[hdr] (0.30,8.45) rectangle (13.70,8.95);
-  \node[anchor=west, font=\small\bfseries] at (0.50,8.70) {Meta-Harness $\cdot$ Islo POC};
+  \node[anchor=west, font=\small\bfseries] at (0.50,8.70) {Meta-Harness $\cdot$ Simulation};
   \node[anchor=east, color=dim] at (13.50,8.70) {5 iterations $\cdot$ 5 tasks $\cdot$ live};
   \draw[panel] (0.30,5.10) rectangle (13.70,8.20);
-  \node[sectlbl] at (0.55,7.95) {PASS RATE PER ITERATION};
+  \node[sectlbl] at (0.55,7.95) {SIMULATION: PASSING TASKS};
   \foreach \i/\score in {0/0, 1/2, 2/3, 3/4, 4/5} {
     \pgfmathsetmacro{\xL}{1.40+\i*2.35}
     \pgfmathsetmacro{\xC}{\xL+0.75}
