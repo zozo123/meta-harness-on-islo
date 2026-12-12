@@ -1,10 +1,15 @@
-# Meta-harness on Islo
+# Meta-harness on Islo: a deterministic simulation
 
 A runnable, **deterministic simulation** of a harness optimization loop, with an illustrative [Islo](https://islo.dev/) backend stub. A simulated agent and a rule-based proposer take five toy tasks from **0/5 to 5/5 in four proposer steps**. This demonstrates orchestration and trace inspection; it does not measure improvement in a real LLM.
 
 - [Project page](https://zozo123.github.io/meta-harness-on-islo-page/)
 - [Writeup](docs/POST.md) · [PDF](docs/post.pdf)
 - Inspired by [Yoonho Lee's meta-harness](https://yoonholee.com/meta-harness/)
+- By [Yossi Eliaz](https://github.com/zozo123) · [Collected works](https://zozo123.github.io/)
+- Related projects that run real code: [DeltaOS Gym](https://github.com/zozo123/deltaos-gym) (Harbor tasks
+  with tested graders) · [ForgeFS](https://github.com/zozo123/forgefs) (workspaces for concurrent coding
+  agents) · [sandboxed-shell](https://github.com/zozo123/sandboxed-shell) (agent shell commands in an
+  OpenShell sandbox)
 
 ## Run the simulation
 
@@ -62,7 +67,7 @@ docs/                 writeup, LaTeX sources, figures
 
 Before using `BACKEND=islo`, replace the placeholder source in `git_repo_or_local`, validate the CLI contract, implement reliable agent-output capture, and verify task and harness synchronization. The current evaluator iterates over tasks sequentially; parallel sandbox execution is a design target.
 
-To add an LLM proposer, replace `bin/proposer.py` while retaining its output contract: a new `harness/v{N+1}/system.md` and metadata. To evaluate [Harbor](https://github.com/harbor-framework/harbor) workloads, implement an adapter to the `prompt.md` + `grade.sh` task shape. Neither extension is demonstrated by the published simulation results.
+To add an LLM proposer, replace `bin/proposer.py` while retaining its output contract: a new `harness/v{N+1}/system.md` and metadata. To evaluate [Harbor](https://github.com/harbor-framework/harbor) workloads, implement an adapter to the `prompt.md` + `grade.sh` task shape ([DeltaOS Gym](https://github.com/zozo123/deltaos-gym) has six Harbor-format tasks to try). Neither extension is demonstrated by the published simulation results.
 
 ## Writeup and figures
 
@@ -72,5 +77,3 @@ make figures   # also requires Poppler
 ```
 
 MIT — see [LICENSE](LICENSE).
-
-Yossi Eliaz · [GitHub](https://github.com/zozo123)
